@@ -14,6 +14,29 @@ else
     cp .build/release/Constellations "$APP/Contents/MacOS/"
 fi
 cp icon/AppIcon.icns "$APP/Contents/Resources/"
+# Third-party Now Playing reader (BSD-3), used for Apple Music and YouTube Music.
+VENDOR=Vendor/mediaremote-adapter
+cp "$VENDOR/bin/mediaremote-adapter.pl" "$APP/Contents/Resources/"
+cp "$VENDOR/LICENSE" "$APP/Contents/Resources/mediaremote-adapter-LICENSE.txt"
+FW="$APP/Contents/Frameworks/MediaRemoteAdapter.framework"
+rm -rf "$FW"
+mkdir -p "$FW/Versions/A/Resources"
+clang -dynamiclib -fobjc-arc -O2 -arch arm64 -arch x86_64 -mmacosx-version-min=14.0 \
+    -I"$VENDOR/include" -I"$VENDOR/src" \
+    "$VENDOR"/src/adapter/*.m "$VENDOR"/src/utility/*.m "$VENDOR"/src/private/MediaRemote.m \
+    -framework Foundation -framework AppKit -framework ImageIO -framework UniformTypeIdentifiers \
+    -o "$FW/Versions/A/MediaRemoteAdapter"
+cat > "$FW/Versions/A/Resources/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>MediaRemoteAdapter</string>
+<key>CFBundleIdentifier</key><string>com.vandenbe.MediaRemoteAdapter</string>
+<key>CFBundlePackageType</key><string>FMWK</string>
+</dict></plist>
+PLIST
+ln -s A "$FW/Versions/Current"
+ln -s Versions/Current/MediaRemoteAdapter "$FW/MediaRemoteAdapter"
+ln -s Versions/Current/Resources "$FW/Resources"
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
@@ -21,7 +44,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleIdentifier</key><string>local.constellation.lyrics</string>
 <key>CFBundleName</key><string>Constellations</string>
-<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleShortVersionString</key><string>1.1.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
@@ -29,6 +52,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>NSAudioCaptureUsageDescription</key><string>Constellations listens to what is playing to make words grow on beat drops. Nothing is recorded.</string>
 </dict></plist>
 PLIST
+codesign --force --sign - "$FW"
 codesign --force --sign - "$APP"
 if [ "${1:-}" = dmg ]; then
     rm -rf .build/dmg

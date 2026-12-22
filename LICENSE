@@ -5,6 +5,9 @@ Copyright (c) 2026 prashumanocg. All rights reserved.
 This source code is published so that people can read it and use the app
 themselves. It is not open source.
 
+The code in Vendor/ belongs to its own authors and is covered by the licence
+files there, not by this one.
+
 You may:
   - download or clone this repository, and download the released app;
   - build the app and run it on computers you use, for personal,

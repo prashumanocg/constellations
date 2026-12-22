@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 struct Track: Equatable {
     var id, name, artist, cover: String
@@ -24,7 +24,9 @@ enum Spotify {
 
     /// Runs off the main thread so a slow reply never stalls the animation.
     static func poll() async -> PlayerState {
-        await Task.detached { () -> PlayerState in
+        // Also keeps osascript from asking "Where is Spotify?" on Macs that don't have it.
+        if NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client").isEmpty { return .idle }
+        return await Task.detached { () -> PlayerState in
             let process = Process(), out = Pipe(), err = Pipe()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
             process.arguments = ["-e", script]

@@ -2,7 +2,7 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// Owns the desktop sky, the settings window, the menu bar item and the Spotify polling.
+/// Owns the desktop sky, the settings window, the menu bar item and the player polling.
 @MainActor
 final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
     private let model = Model()
@@ -19,8 +19,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
         model.$beatOn.removeDuplicates().sink { [unowned self] on in
             if on { _ = listener.start() } else { listener.stop() }
         }.store(in: &watching)
-        Publishers.CombineLatest3(model.$skyOn, model.$hideWhenIdle, model.$spotify).sink { [unowned self] on, hide, spotify in
-            if on && (!hide || spotify == .connected) { sky.orderFront(nil) } else { sky.orderOut(nil) }
+        Publishers.CombineLatest3(model.$skyOn, model.$hideWhenIdle, model.$player).sink { [unowned self] on, hide, player in
+            if on && (!hide || player == .connected) { sky.orderFront(nil) } else { sky.orderOut(nil) }
         }.store(in: &watching)
         Task { await follow() }
         // Opening the app yourself shows the window; starting at login stays quiet.
@@ -109,11 +109,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
                 try? await Task.sleep(for: .milliseconds(300))
                 continue
             }
-            switch await Spotify.poll() {
+            switch await Players.poll() {
             case let .playing(track, position, isPlaying):
                 // Most of the round trip is osascript starting up, so the position was read just before it returned.
                 model.sync(position: position, playing: isPlaying, at: Date().addingTimeInterval(-0.02))
-                if model.spotify != .connected { model.spotify = .connected }
+                if model.player != .connected { model.player = .connected }
                 if track.id != loaded, Date() >= retryAfter {
                     loaded = track.id
                     model.lines = []
@@ -124,7 +124,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
                     model.cover = nil
                     model.title = "\(track.name) · \(track.artist)"
                     Task {
-                        let art = await coverArt(track.cover)
+                        let art = await coverArt(Players.artwork(for: track))
                         if loaded == track.id { (model.coverTint, model.coverImage, model.cover) = art }
                     }
                     Task {
@@ -146,10 +146,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
                 loaded = nil
                 model.lines = []
                 model.sync(position: 0, playing: false, at: Date())
-                let now: SpotifyStatus
+                let now: PlayerStatus
                 if case .denied = state { now = .denied } else { now = .waiting }
-                if model.spotify != now {
-                    model.spotify = now
+                if model.player != now {
+                    model.player = now
                     model.cover = nil
                     model.title = "Nothing playing"
                 }

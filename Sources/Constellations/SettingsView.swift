@@ -293,7 +293,7 @@ private struct WelcomeView: View {
                 Text("Welcome to Constellations").font(.system(size: 28, weight: .semibold, design: .serif))
                 Text("Your song's lyrics, drawn as stars on your desktop.").foregroundStyle(.secondary)
                 VStack(spacing: 4) {
-                    SettingRow(symbol: "music.note", title: "Connect Spotify", detail: spotifyHint) { spotifyControl }
+                    SettingRow(symbol: "music.note", title: "Your music", detail: playerHint) { playerControl }
                     Divider()
                     SettingRow(symbol: "waveform", title: "Beat drops (optional)",
                                detail: "Words grow when the bass jumps. Nothing is recorded.") {
@@ -311,17 +311,17 @@ private struct WelcomeView: View {
         }
     }
 
-    private var spotifyHint: String {
-        switch model.spotify {
+    private var playerHint: String {
+        switch model.player {
         case .connected: return "Connected."
         case .denied: return "Allow Constellations to control Spotify in System Settings."
-        case .waiting: return "Play a song in Spotify. Click OK if macOS asks."
-        case .unknown: return "Reads the current song. macOS will ask you to allow it."
+        case .waiting: return "Play a song. Click OK if macOS asks."
+        case .unknown: return "Spotify, Apple Music or YouTube Music."
         }
     }
 
-    @ViewBuilder private var spotifyControl: some View {
-        switch model.spotify {
+    @ViewBuilder private var playerControl: some View {
+        switch model.player {
         case .connected:
             Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(.green).accessibilityLabel("Connected")
         case .denied:
@@ -331,9 +331,6 @@ private struct WelcomeView: View {
         default:
             Button("Connect") {
                 model.connectRequested = true
-                if let spotify = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.spotify.client") {
-                    NSWorkspace.shared.openApplication(at: spotify, configuration: .init())
-                }
             }
         }
     }

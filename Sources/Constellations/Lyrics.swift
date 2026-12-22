@@ -92,9 +92,11 @@ enum Lyrics {
 
     /// Empty result means "no timed lyrics"; a throw means the request failed and is worth retrying.
     static func fetch(track: String, artist: String, duration: Double) async throws -> [Line] {
-        // Spotify adds suffixes such as " - Remastered 2009" that the database often lacks.
+        // Players add suffixes such as " - Remastered 2009" or " (feat. X)" that the database often lacks.
         var names = [track]
-        if let cut = track.range(of: " - ") { names.append(String(track[..<cut.lowerBound])) }
+        for mark in [" - ", " ("] {
+            if let cut = track.range(of: mark) { names.append(String(track[..<cut.lowerBound])) }
+        }
         for name in names {
             var url = URLComponents(string: "https://lrclib.net/api/search")!
             url.queryItems = [.init(name: "track_name", value: name), .init(name: "artist_name", value: artist)]

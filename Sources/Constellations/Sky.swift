@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum SpotifyStatus { case unknown, waiting, connected, denied }
+enum PlayerStatus { case unknown, waiting, connected, denied }
 enum Pane: String, CaseIterable { case look = "Look", timing = "Timing", general = "General" }
 
 final class Model: ObservableObject {
@@ -9,7 +9,7 @@ final class Model: ObservableObject {
     @Published var coverTint: Color?
     @Published var coverImage: CGImage?  // blurred, for the background
     @Published var cover: CGImage?
-    @Published var spotify = SpotifyStatus.unknown
+    @Published var player = PlayerStatus.unknown
     @Published var pane = Pane.look
     @Published var connectRequested = false
 

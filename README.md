@@ -1,6 +1,6 @@
 # Constellations
 
-Constellations draws the lyrics of the song you're playing in Spotify as stars on your Mac desktop, one word at a time. Each word gets its own star, lines join them up, and a comet flies to the next one. If you let it listen to the audio, words sung on a beat drop grow bigger.
+Constellations draws the lyrics of the song you're playing in Spotify, Apple Music or YouTube Music as stars on your Mac desktop, one word at a time. Each word gets its own star, lines join them up, and a comet flies to the next one. If you let it listen to the audio, words sung on a beat drop grow bigger.
 
 You can pick the background, star colour and line style, and shift the timing if the words run early or late.
 
@@ -8,7 +8,7 @@ You can pick the background, star colour and line style, and shift the timing if
 
 **[Download Constellations.dmg](https://github.com/prashumanocg/constellations/releases/latest)**
 
-You need macOS 14 or later (14.2 for beat drops) and the Spotify desktop app.
+You need macOS 14 or later (14.2 for beat drops), plus Spotify or Apple Music on the Mac, or YouTube Music in a browser.
 
 1. Open the `.dmg` and drag Constellations into Applications.
 2. Open Constellations. macOS will say it can't verify the app, because it isn't signed with a paid Apple certificate. Click Done.
@@ -29,7 +29,7 @@ open /Applications/Constellations.app
 
 ## First run
 
-The welcome screen asks you to connect Spotify. macOS will ask whether Constellations may control Spotify; it needs that to read the song and playback position.
+Press Connect on the welcome screen and play a song. For Spotify, macOS will ask whether Constellations may control it; it needs that to read the song and playback position. Apple Music and YouTube Music need no permission.
 
 Beat drops are optional. Turning them on makes macOS ask for audio recording permission. The app only measures how loud the bass is and saves nothing.
 
@@ -43,16 +43,20 @@ Some songs only have timing for whole lines. The app estimates the word timing f
 
 It currently draws on the main screen only.
 
+Apple Music and YouTube Music are read from macOS's Now Playing info using [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter). It relies on something Apple doesn't officially support, so a macOS update could break it. In a browser, only songs with an album name are picked up, which skips ordinary videos and may also skip some YouTube Music videos. Apple Music and YouTube Music support has not been tested end to end yet, so please report problems.
+
 ## Uninstall
 
 Turn off "Open at login" in Settings, quit the app, and drag it from Applications to the Trash.
 
 ## Privacy
 
-To find lyrics, the app sends the song and artist name to [LRCLIB](https://lrclib.net). Album art is downloaded from Spotify. There is no account and no tracking.
+To find lyrics, the app sends the song and artist name to [LRCLIB](https://lrclib.net). Spotify album art is downloaded from Spotify; other artwork comes from your Mac. There is no account and no tracking.
 
 ## Licence
 
 Copyright (c) 2026 prashumanocg. All rights reserved. You're welcome to download, build and use it yourself, but not to redistribute or release it. See [LICENSE](LICENSE).
 
-Constellations isn't affiliated with Spotify.
+Constellations isn't affiliated with Spotify, Apple or Google.
+
+Includes mediaremote-adapter by Jonas van den Berg and contributors, under the [BSD 3-Clause licence](Vendor/mediaremote-adapter/LICENSE).

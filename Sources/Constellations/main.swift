@@ -7,6 +7,7 @@ let arguments = CommandLine.arguments
 if arguments.contains("--selftest") {
     Lyrics.selftest()
     BeatListener.selftest()
+    Players.selftest()
     let size = CGSize(width: 1440, height: 900)
     for seed in 1...200 as ClosedRange<UInt64> {
         let s = shape(seed: seed, count: 14, in: size, style: .web)

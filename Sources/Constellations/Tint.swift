@@ -3,10 +3,8 @@ import CoreImage.CIFilterBuiltins
 import SwiftUI
 
 /// The cover's most vivid colour (nil for greyscale), a blurred copy for the background, and the cover itself.
-func coverArt(_ address: String) async -> (tint: Color?, blurred: CGImage?, cover: CGImage?) {
-    guard let url = URL(string: address), url.scheme == "https",
-          let (data, _) = try? await URLSession.shared.data(from: url),
-          let image = NSBitmapImageRep(data: data) else { return (nil, nil, nil) }
+func coverArt(_ data: Data?) async -> (tint: Color?, blurred: CGImage?, cover: CGImage?) {
+    guard let data, let image = NSBitmapImageRep(data: data) else { return (nil, nil, nil) }
     var best: (score: Double, hue: Double, saturation: Double) = (0.12, 0, 0)
     for x in stride(from: 0, to: image.pixelsWide, by: max(1, image.pixelsWide / 24)) {
         for y in stride(from: 0, to: image.pixelsHigh, by: max(1, image.pixelsHigh / 24)) {
