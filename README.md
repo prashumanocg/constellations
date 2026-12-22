@@ -4,21 +4,21 @@ Constellations draws the lyrics of the song you're playing in Spotify as stars o
 
 You can pick the background, star colour and line style, and shift the timing if the words run early or late.
 
-## What you need
+## Download
 
-- A Mac with macOS 14 or later (beat drops need 14.2)
-- The Spotify desktop app
-- Apple's command line tools
+**[Download Constellations.dmg](https://github.com/prashumanocg/constellations/releases/latest)**
 
-## Install
+You need macOS 14 or later (14.2 for beat drops) and the Spotify desktop app.
 
-If you don't have the command line tools yet:
+1. Open the `.dmg` and drag Constellations into Applications.
+2. Open Constellations. macOS will say it can't verify the app, because it isn't signed with a paid Apple certificate. Click Done.
+3. Go to System Settings, then Privacy & Security, scroll down and click **Open Anyway**.
 
-```bash
-xcode-select --install
-```
+You only do this once per version.
 
-Then:
+## Build it yourself
+
+This avoids the warning. You need Apple's command line tools (`xcode-select --install`), then:
 
 ```bash
 git clone https://github.com/prashumanocg/constellations.git
@@ -27,15 +27,13 @@ cd constellations
 open /Applications/Constellations.app
 ```
 
-`build.sh` compiles the app on your Mac and puts it in Applications. To update later, run `git pull` and `./build.sh` again.
-
 ## First run
 
 The welcome screen asks you to connect Spotify. macOS will ask whether Constellations may control Spotify; it needs that to read the song and playback position.
 
 Beat drops are optional. Turning them on makes macOS ask for audio recording permission. The app only measures how loud the bass is and saves nothing.
 
-After a rebuild, macOS may ask for both permissions again.
+After an update, macOS may ask for both permissions again.
 
 ## Using it
 
@@ -55,6 +53,6 @@ To find lyrics, the app sends the song and artist name to [LRCLIB](https://lrcli
 
 ## Licence
 
-Copyright (c) 2026 prashumanocg. All rights reserved. You're welcome to build and use it yourself, but not to redistribute or release it. See [LICENSE](LICENSE).
+Copyright (c) 2026 prashumanocg. All rights reserved. You're welcome to download, build and use it yourself, but not to redistribute or release it. See [LICENSE](LICENSE).
 
 Constellations isn't affiliated with Spotify.
