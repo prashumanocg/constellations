@@ -1,12 +1,14 @@
 # Constellations
 
+![Lyrics drawn as stars joined by lines](screenshot.png)
+
 Constellations draws the lyrics of the song you're playing in Spotify, Apple Music or YouTube Music as stars on your Mac desktop, one word at a time. Each word gets its own star, lines join them up, and a comet flies to the next one. If you let it listen to the audio, words sung on a beat drop grow bigger.
 
 You can pick the background, star colour and line style, and shift the timing if the words run early or late.
 
 ## Download
 
-**[Download Constellations.dmg](https://github.com/prashumanocg/constellations/releases/latest)**
+**[Download for Mac](https://github.com/prashumanocg/constellations/releases/latest/download/Constellations.dmg)** (Apple silicon and Intel)
 
 You need macOS 14 or later (14.2 for beat drops), plus Spotify or Apple Music on the Mac, or YouTube Music in a browser.
 
@@ -15,6 +17,8 @@ You need macOS 14 or later (14.2 for beat drops), plus Spotify or Apple Music on
 3. Go to System Settings, then Privacy & Security, scroll down and click **Open Anyway**.
 
 You only do this once per version.
+
+Already have it? Quit Constellations from the menu bar, then drag the new version into Applications and choose Replace.
 
 ## Build it yourself
 
@@ -43,7 +47,11 @@ Some songs only have timing for whole lines. The app estimates the word timing f
 
 It currently draws on the main screen only.
 
-Apple Music and YouTube Music are read from macOS's Now Playing info using [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter). It relies on something Apple doesn't officially support, so a macOS update could break it. In a browser, only songs with an album name are picked up, which skips ordinary videos and may also skip some YouTube Music videos. Apple Music and YouTube Music support has not been tested end to end yet, so please report problems.
+## Apple Music and YouTube Music
+
+Both are new in 1.1.0 and haven't been tested end to end yet, so please [open an issue](https://github.com/prashumanocg/constellations/issues) if lyrics don't show up or run out of time.
+
+They're read from macOS's Now Playing info using [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter). It relies on something Apple doesn't officially support, so a macOS update could break it. In a browser, only songs with an album name are picked up. That skips ordinary videos, and may also skip some YouTube Music videos.
 
 ## Uninstall
 
