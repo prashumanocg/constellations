@@ -1,7 +1,8 @@
 import SwiftUI
 
+enum GlowColours: String, CaseIterable { case star = "Star colour", auto = "Auto rainbow", mine = "My colours" }
 enum PlayerStatus { case unknown, waiting, connected, denied }
-enum Pane: String, CaseIterable { case look = "Look", timing = "Timing", general = "General" }
+enum Pane: String, CaseIterable { case look = "Look", words = "Words", glow = "Glow", timing = "Timing", general = "General" }
 
 final class Model: ObservableObject {
     var lines: [Line] = []
@@ -19,8 +20,24 @@ final class Model: ObservableObject {
     @Published var lineStyle = LineStyle.mixed { didSet { store?.set(lineStyle.rawValue, forKey: "lines") } }
     @Published var offset = 0.0 { didSet { store?.set(offset, forKey: "offset") } }  // seconds; positive shows lyrics later
     @Published var beatOn = false { didSet { store?.set(beatOn, forKey: "beat") } }
+    @Published var glowOn = false { didSet { store?.set(glowOn, forKey: "glowOn") } }
+    @Published var glowRotates = true { didSet { store?.set(glowRotates, forKey: "glowRotates") } }
+    @Published var glowBeat = false { didSet { store?.set(glowBeat, forKey: "glowBeat") } }
+    @Published var glowColours = GlowColours.star { didSet { store?.set(glowColours.rawValue, forKey: "glowColours") } }
+    @Published var glowPalette = [0xff5c8a, 0x38bdf8, 0xc084fc] { didSet { store?.set(glowPalette, forKey: "glowPalette") } }
+    @Published var glowThickness = 22.0 { didSet { store?.set(glowThickness, forKey: "glowThickness") } }
+    @Published var glowSoftness = 0.7 { didSet { store?.set(glowSoftness, forKey: "glowSoftness") } }
+    @Published var glowAbove = false { didSet { store?.set(glowAbove, forKey: "glowAbove") } }  // over all apps, not only the desktop
+    @Published var traveller = Traveller.light { didSet { store?.set(traveller.rawValue, forKey: "traveller") } }
+    @Published var glowSize = 0.45 { didSet { store?.set(glowSize, forKey: "glowSize") } }
     @Published var hideWhenIdle = true { didSet { store?.set(hideWhenIdle, forKey: "hideWhenIdle") } }
     @Published var welcomed = false { didSet { store?.set(welcomed, forKey: "welcomed") } }
+    @Published var textSize = 1.0 { didSet { store?.set(textSize, forKey: "textSize") } }
+    @Published var typeface = Typeface.serif { didSet { store?.set(typeface.rawValue, forKey: "typeface") } }
+    @Published var romanise = false { didSet { store?.set(romanise, forKey: "romanise") } }
+    @Published var screen = "" { didSet { store?.set(screen, forKey: "screen") } }  // "" the main one, "*" all, else its name
+    @Published var keepNudge = false  // the same song three times running: offer to save its words
+    @Published var update: String?  // a newer release's tag
     @Published var skyOn = true
     private var store: UserDefaults?
 
@@ -30,21 +47,64 @@ final class Model: ObservableObject {
         lineStyle = defaults.string(forKey: "lines").flatMap(LineStyle.init) ?? .mixed
         offset = defaults.double(forKey: "offset")
         beatOn = defaults.bool(forKey: "beat")
+        glowOn = defaults.bool(forKey: "glowOn")
+        glowRotates = defaults.object(forKey: "glowRotates") as? Bool ?? true
+        glowBeat = defaults.bool(forKey: "glowBeat")
+        glowColours = defaults.string(forKey: "glowColours").flatMap(GlowColours.init) ?? .star
+        glowPalette = defaults.array(forKey: "glowPalette") as? [Int] ?? glowPalette
+        glowThickness = defaults.object(forKey: "glowThickness") as? Double ?? 22
+        glowSoftness = defaults.object(forKey: "glowSoftness") as? Double ?? 0.7
+        glowAbove = defaults.bool(forKey: "glowAbove")
+        traveller = defaults.string(forKey: "traveller").flatMap(Traveller.init) ?? .light
+        glowSize = defaults.object(forKey: "glowSize") as? Double ?? 0.45
         hideWhenIdle = defaults.object(forKey: "hideWhenIdle") as? Bool ?? true
+        textSize = defaults.object(forKey: "textSize") as? Double ?? 1
+        typeface = defaults.string(forKey: "typeface").flatMap(Typeface.init) ?? .serif
+        romanise = defaults.bool(forKey: "romanise")
+        screen = defaults.string(forKey: "screen") ?? ""
         welcomed = defaults.bool(forKey: "welcomed")
         store = defaults
     }
+    @Published private(set) var songOffset = 0.0  // on top of `offset`, for one badly timed song
+    private var song = ""
+
+    /// True the first time it is asked about a song, so each one is offered only once.
+    func firstOffer(_ id: String) -> Bool {
+        var asked = store?.stringArray(forKey: "offered") ?? []
+        if asked.contains(id) { return false }
+        asked.append(id)
+        store?.set(asked, forKey: "offered")
+        return true
+    }
+
+    func play(song id: String) {
+        song = id
+        songOffset = (store?.dictionary(forKey: "songOffsets") as? [String: Double])?[id] ?? 0
+    }
+
+    func nudge(_ step: Double) {
+        songOffset = step == 0 ? 0 : ((songOffset + step) * 10).rounded() / 10
+        var all = store?.dictionary(forKey: "songOffsets") as? [String: Double] ?? [:]
+        all[song] = songOffset == 0 ? nil : songOffset
+        store?.set(all, forKey: "songOffsets")
+    }
+
+    /// The moment in the lyrics to draw.
+    func lyricTime(at date: Date) -> Double { position(at: date) - offset - songOffset }
+
     var seed: UInt64 = 1  // new for every song, so shapes differ each time
     var boosts: [Int: Double] = [:]
     var beat = 0.0
-    private var anchor = 0.0, anchorDate = Date(), isPlaying = false
+    private var anchor = 0.0, anchorDate = Date()
+    @Published private(set) var isPlaying = false
 
     var tint: Color { colour.fixed ?? coverTint ?? StarColour.gold.fixed! }
 
     func sync(position: Double, playing: Bool, at date: Date) {
         let error = position - self.position(at: date)
         if playing != isPlaying || abs(error) > 0.3 {
-            anchor = position; anchorDate = date; isPlaying = playing
+            anchor = position; anchorDate = date
+            if isPlaying != playing { isPlaying = playing }
         } else {
             anchor += error / 2  // ease out small drift so stars do not stutter
         }
@@ -165,7 +225,7 @@ struct SkyCanvas: View {
             g.scaleBy(x: scale, y: scale)
             let size = CGSize(width: actual.width / scale, height: actual.height / scale)
             backdrop(g, size)
-            draw(g, size, at: model.position(at: date) - model.offset)
+            draw(g, size, at: model.lyricTime(at: date))
         }
     }
 
@@ -239,15 +299,29 @@ struct SkyCanvas: View {
     private func draw(_ g: GraphicsContext, _ size: CGSize, at now: Double) {
         g.draw(Text(model.title).font(.system(size: 14, design: .serif)).foregroundColor(.white.opacity(0.45)),
                at: CGPoint(x: size.width / 2, y: size.height - 90))
+        if model.keepNudge {
+            g.draw(Text("✦ Three times in a row. Clearly it's serious. Keep its words? ✦ in the menu bar")
+                .font(.system(size: 12, design: .serif)).italic().foregroundColor(model.tint.opacity(0.75)),
+                   at: CGPoint(x: size.width / 2, y: size.height - 111))
+        }
 
         let lines = model.lines
-        guard let i = lines.lastIndex(where: { $0.words[0].start <= now }) else { return }
-        // The finished line fades as the new one starts, or after a few seconds of silence.
-        if i > 0 { draw(line: i - 1, in: g, size, at: now, opacity: 1 - (now - lines[i].words[0].start) / 1.2) }
-        let last = lines[i].words.last!
-        draw(line: i, in: g, size, at: now, opacity: 1 - (now - last.start - last.duration - 3) / 1.5)
-        comet(g, size, at: now, line: i)
+        // A line that has been silent for a few seconds fades away.
+        func silence(_ i: Int) -> Double {
+            let last = lines[i].words.last!
+            return 1 - (now - last.start - last.duration - 3) / 1.5
+        }
+        if let i = lines.lastIndex(where: { $0.words[0].start - Self.lead <= now }) {
+            // The finished line gets out of the way quickly, and never comes back once it has faded.
+            if i > 0 { draw(line: i - 1, in: g, size, at: now, opacity: min(silence(i - 1), 1 - (now - lines[i].words[0].start + Self.lead) / 0.5)) }
+            draw(line: i, in: g, size, at: now, opacity: silence(i))
+        }
+        interlude(g, size, at: now)
+        if let i = lines.lastIndex(where: { $0.words[0].start <= now }) { comet(g, size, at: now, line: i) }
     }
+
+    /// Words start arriving this long before they are sung, so they are readable on the beat.
+    private static let lead = 0.12
 
     private func draw(line i: Int, in context: GraphicsContext, _ size: CGSize, at now: Double, opacity: Double) {
         if opacity <= 0 { return }
@@ -258,14 +332,21 @@ struct SkyCanvas: View {
         let points = shape.points
 
         if model.lineStyle != .none {
-            for (a, b) in shape.links where words[b].start <= now {
+            for (a, b) in shape.links where words[b].start - Self.lead <= now {
                 var path = Path()
                 path.move(to: points[a])
                 path.addLine(to: points[b])
                 g.stroke(path, with: .color(tint(i, b).opacity(0.22)), lineWidth: 0.7)
             }
         }
-        for (n, word) in words.enumerated() where word.start <= now {
+        // Stars still to be sung show faintly, so the eye knows where to go next.
+        for (n, word) in words.enumerated() where word.start - Self.lead > now {
+            glow(g, points[n], 5, tint(i, n).opacity(0.3))
+        }
+        for (n, word) in words.enumerated() where word.start - Self.lead <= now {
+            // Fades and grows in with a slight overshoot.
+            let t = min(1, (now - word.start + Self.lead) / 0.22)
+            let arrive = 1 + 2.7 * pow(t - 1, 3) + 1.7 * pow(t - 1, 2)
             let p = points[n], colour = tint(i, n)
             if n > 0, model.lineStyle != .none {
                 var path = Path()
@@ -279,12 +360,29 @@ struct SkyCanvas: View {
             star(g, p, weight: weight(word) * (0.6 + 0.4 * focus), boost: boost * (0.5 + 0.5 * focus), tint: colour,
                  variety: model.seed &+ UInt64(i * 1000 + n))
             var text = g
+            text.opacity = min(1, opacity) * min(1, t * 1.6)
             text.addFilter(.shadow(color: colour.opacity(max(focus, boost)), radius: 10 + 14 * boost))
             // A word sung on a drop grows, and stays a bit larger than its neighbours.
-            let fontSize = (17 + focus * (17 + 14 * weight(word))) * (1 + boost * (0.35 + 0.65 * focus))
-            text.draw(Text(word.text).font(.system(size: fontSize, weight: boost > 0.5 ? .heavy : .semibold, design: .serif))
-                        .foregroundColor(.white.opacity(0.6 + 0.4 * focus)),
-                      at: CGPoint(x: p.x, y: p.y + 22 + fontSize / 2))
+            let fontSize = (17 + focus * (17 + 14 * weight(word))) * (1 + boost * (0.35 + 0.65 * focus)) * (0.55 + 0.45 * arrive) * model.textSize
+            let shown = model.romanise ? word.latin ?? word.text : word.text
+            let label = text.resolve(Text(shown).font(model.typeface.font(fontSize, heavy: boost > 0.5))
+                .foregroundColor(.white.opacity(0.6 + 0.4 * focus)))
+            let half = min(label.measure(in: size).width / 2 + 8, size.width / 2)  // long words stay on screen
+            text.draw(label, at: CGPoint(x: min(max(p.x, half), size.width - half), y: p.y + 22 + fontSize / 2))
+        }
+    }
+
+    /// Three dots that fill up while nobody sings for a long stretch.
+    private func interlude(_ g: GraphicsContext, _ size: CGSize, at now: Double) {
+        let lines = model.lines
+        guard let next = lines.first(where: { $0.words[0].start > now }) else { return }
+        let from = lines.last { $0.words[0].start <= now }.map { $0.words.last!.start + $0.words.last!.duration } ?? 0
+        let gap = next.words[0].start - from
+        guard gap >= 7, now > from else { return }
+        for k in 0..<3 {
+            let lit = min(1, max(0, (now - from) / gap * 3 - Double(k)))
+            let p = CGPoint(x: size.width / 2 + Double(k - 1) * 26, y: size.height - 130)
+            glow(g, p, 4 + 6 * lit, model.tint.opacity(0.25 + 0.75 * lit))
         }
     }
 
@@ -314,12 +412,14 @@ struct SkyCanvas: View {
 }
 
 struct SkyView: View {
-    let model: Model
+    @ObservedObject var model: Model
     let listener: BeatListener
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
-            let _ = model.hear(listener.level, at: model.position(at: context.date) - model.offset)
+        // Paused, only the moving backgrounds still need frames.
+        let drifting = model.background == .nebula || model.background == .aurora
+        TimelineView(.animation(minimumInterval: model.isPlaying ? 1.0 / 30 : drifting ? 0.1 : 0.5)) { context in
+            let _ = model.hear(model.beatOn ? listener.level : 0, at: model.lyricTime(at: context.date))
             SkyCanvas(model: model, date: context.date)
         }
         .ignoresSafeArea()

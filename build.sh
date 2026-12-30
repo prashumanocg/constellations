@@ -44,12 +44,12 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleIdentifier</key><string>local.constellation.lyrics</string>
 <key>CFBundleName</key><string>Constellations</string>
-<key>CFBundleShortVersionString</key><string>1.1.0</string>
+<key>CFBundleShortVersionString</key><string>1.2.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 <key>NSAppleEventsUsageDescription</key><string>Constellations reads what Spotify is playing to draw its lyrics.</string>
-<key>NSAudioCaptureUsageDescription</key><string>Constellations listens to what is playing to make words grow on beat drops. Nothing is recorded.</string>
+<key>NSAudioCaptureUsageDescription</key><string>Constellations listens to what is playing to make words grow on beat drops and the edge glow pulse. Nothing is recorded.</string>
 </dict></plist>
 PLIST
 codesign --force --sign - "$FW"

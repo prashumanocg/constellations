@@ -33,6 +33,8 @@ enum Spotify {
             process.standardOutput = out
             process.standardError = err
             guard (try? process.run()) != nil else { return .idle }
+            // A hung Spotify must not stall polling for ever. Long enough to answer the permission prompt.
+            DispatchQueue.global().asyncAfter(deadline: .now() + 60) { if process.isRunning { process.terminate() } }
             let data = out.fileHandleForReading.readDataToEndOfFile()
             let error = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
             process.waitUntilExit()

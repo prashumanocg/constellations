@@ -17,6 +17,8 @@ struct RootView: View {
                     Group {
                         switch model.pane {
                         case .look: LookPane(model: model)
+                        case .words: WordsPane(model: model)
+                        case .glow: GlowPane(model: model)
                         case .timing: TimingPane(model: model)
                         case .general: GeneralPane(model: model, listener: listener)
                         }
@@ -42,6 +44,8 @@ private struct Sidebar: View {
     private func icon(_ pane: Pane) -> String {
         switch pane {
         case .look: return "sparkles"
+        case .words: return "textformat"
+        case .glow: return "rays"
         case .timing: return "metronome"
         case .general: return "gearshape"
         }
@@ -109,6 +113,8 @@ private struct Preview: View {
         demo.lineStyle = model.lineStyle
         demo.coverTint = model.coverTint
         demo.coverImage = model.coverImage
+        demo.typeface = model.typeface
+        demo.textSize = model.textSize
         demo.boosts = model.beatOn ? [3: 1] : [:]  // "starlight" lands on a pretend drop
         demo.sync(position: date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 7), playing: false, at: date)
     }
@@ -194,6 +200,193 @@ private struct LookPane: View {
     }
 }
 
+private struct WordsPane: View {
+    @ObservedObject var model: Model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Preview(model: model)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Typeface").font(.headline)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
+                    ForEach(Typeface.allCases, id: \.self) { face($0) }
+                }
+                HStack(spacing: 12) {
+                    Text("Size").font(.system(size: 13, weight: .medium))
+                    Text("Small").font(.system(size: 11)).foregroundStyle(.secondary)
+                    Slider(value: $model.textSize, in: 0.7...1.6) { Text("Text size") }.labelsHidden()
+                    Text("Huge").font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+                HStack {
+                    Text("Show other scripts in English letters").font(.system(size: 13, weight: .medium))
+                    Spacer()
+                    toggle("Show other scripts in English letters", $model.romanise)
+                }
+            }
+            .panel()
+        }
+    }
+
+    private func face(_ face: Typeface) -> some View {
+        let on = model.typeface == face
+        return Button { model.typeface = face } label: {
+            VStack(spacing: 4) {
+                Text("Aa").font(face.font(22, heavy: false)).frame(height: 30)
+                Text(face.rawValue).font(.system(size: 10)).foregroundStyle(on ? .primary : .secondary).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 6)
+            .background(.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(on ? accent : .clear, lineWidth: 2))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(face.rawValue)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+private struct GlowPane: View {
+    @ObservedObject var model: Model
+    private static let pictures = Dictionary(uniqueKeysWithValues: Traveller.allCases.map { ($0, $0.thumbnail) })
+    private static let swatches: [(Int, String)] = [
+        (0xff4d4d, "Red"), (0xff9f43, "Orange"), (0xffd23f, "Yellow"), (0x4ade80, "Green"), (0x22d3ee, "Cyan"),
+        (0x38bdf8, "Blue"), (0x6366f1, "Indigo"), (0xc084fc, "Violet"), (0xff5c8a, "Pink"), (0xffffff, "White"),
+    ]
+    private var shapes: [Traveller] { Traveller.allCases.filter { $0.outline != nil } }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Edge glow").font(.title2.weight(.semibold))
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 30), GridItem(.flexible())], spacing: 10) {
+                    labelled("Edge glow", $model.glowOn)
+                    labelled("Rotating", $model.glowRotates)
+                    labelled("Pulse with the beat", $model.glowBeat)
+                    labelled("Above all apps", $model.glowAbove)
+                }
+                .panel()
+                VStack(spacing: 10) {
+                    slider("Thickness", $model.glowThickness, 4...90, "Thin", "Thick")
+                    slider("Edge", $model.glowSoftness, 0...1, "Solid", "Hazy")
+                    HStack(spacing: 12) {
+                        Text("Colour").font(.system(size: 13, weight: .medium)).frame(width: 70, alignment: .leading)
+                        SlidingPicker(options: GlowColours.allCases, selection: $model.glowColours)
+                    }
+                    if model.glowColours == .mine { palette }
+                }
+                .panel()
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        ForEach(Traveller.allCases.filter { $0.outline == nil }, id: \.self) { traveller in
+                            card(traveller.rawValue, on: model.traveller == traveller) { pick(traveller) } picture: {
+                                Image(decorative: Self.pictures[traveller]!, scale: 1).resizable().scaledToFit()
+                            }
+                        }
+                        card("Shapes", on: model.traveller.outline != nil) { pick(model.traveller.outline == nil ? .circle : model.traveller) } picture: {
+                            Image(systemName: "square.on.circle").font(.system(size: 24)).foregroundStyle(accent)
+                        }
+                    }
+                    if model.traveller.outline != nil {
+                        HStack(spacing: 8) {
+                            ForEach(shapes, id: \.self) { traveller in
+                                card(traveller.rawValue, on: model.traveller == traveller) { pick(traveller) } picture: {
+                                    Image(decorative: Self.pictures[traveller]!, scale: 1).resizable().scaledToFit()
+                                }
+                            }
+                        }
+                    }
+                    slider("Size", $model.glowSize, 0.3...0.8, "Small", "Big")
+                }
+                .panel()
+                Text("The glow only shows while music plays. Pulsing needs audio permission; nothing is recorded.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func pick(_ traveller: Traveller) {  // picking one shows it
+        model.traveller = traveller
+        model.glowOn = true
+        model.glowRotates = true
+    }
+
+    private func labelled(_ title: String, _ value: Binding<Bool>) -> some View {
+        HStack {
+            Text(title).font(.system(size: 13, weight: .medium))
+            Spacer()
+            toggle(title, value)
+        }
+    }
+
+    private func slider(_ title: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ low: String, _ high: String) -> some View {
+        HStack(spacing: 12) {
+            Text(title).font(.system(size: 13, weight: .medium)).frame(width: 70, alignment: .leading)
+            Text(low).font(.system(size: 11)).foregroundStyle(.secondary)
+            Slider(value: value, in: range) { Text(title) }.labelsHidden()
+            Text(high).font(.system(size: 11)).foregroundStyle(.secondary)
+        }
+    }
+
+    private func card(_ title: String, on: Bool, action: @escaping () -> Void, @ViewBuilder picture: () -> some View) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                picture().frame(height: 34)
+                Text(title).font(.system(size: 10)).foregroundStyle(on ? .primary : .secondary).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 6)
+            .background(.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(on ? accent : .clear, lineWidth: 2))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// The chosen colours in their order round the screen, then the ones left to add.
+    private var palette: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                ForEach(model.glowPalette, id: \.self) { colour in
+                    swatch(colour, size: 26, hint: "remove") { model.glowPalette.removeAll { $0 == colour } }
+                        .draggable(String(colour))
+                        .dropDestination(for: String.self) { items, _ in
+                            guard let moved = items.first.flatMap(Int.init), let from = model.glowPalette.firstIndex(of: moved),
+                                  let to = model.glowPalette.firstIndex(of: colour) else { return false }
+                            var order = model.glowPalette
+                            order.remove(at: from)
+                            order.insert(moved, at: to)
+                            model.glowPalette = order
+                            return true
+                        }
+                }
+                Text("Drag to sort, click to remove").font(.system(size: 11)).foregroundStyle(.secondary)
+                Spacer()
+            }
+            HStack(spacing: 8) {
+                Text("Add").font(.system(size: 11)).foregroundStyle(.secondary)
+                ForEach(Self.swatches.map(\.0).filter { !model.glowPalette.contains($0) }, id: \.self) { colour in
+                    swatch(colour, size: 18, hint: "add") { model.glowPalette.append(colour) }
+                }
+                Spacer()
+            }
+        }
+    }
+
+    private func swatch(_ colour: Int, size: CGFloat, hint: String, action: @escaping () -> Void) -> some View {
+        let name = Self.swatches.first { $0.0 == colour }?.1 ?? "Colour"
+        return Circle()
+            .fill(Color(cgColor: hex(colour)))
+            .frame(width: size, height: size)
+            .contentShape(Circle())
+            .onTapGesture(perform: action)
+            .help("\(name): click to \(hint)")
+            .accessibilityLabel("\(name), \(hint)")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, action)
+    }
+}
+
 private struct TimingPane: View {
     @ObservedObject var model: Model
 
@@ -274,6 +467,20 @@ private struct GeneralPane: View {
                 Divider()
                 SettingRow(symbol: "sparkles.tv", title: "Show the sky", detail: "Turn off to hide it without quitting.") {
                     toggle("Show the sky", $model.skyOn)
+                }
+                if NSScreen.screens.count > 1 {
+                    Divider()
+                    SettingRow(symbol: "display.2", title: "Screen", detail: "Where the sky and glow are drawn.") {
+                        Picker("Screen", selection: $model.screen) {
+                            ForEach(Screens.choices, id: \.1) { Text($0.0).tag($0.1) }
+                        }
+                        .labelsHidden().frame(width: 190)
+                    }
+                }
+                Divider()
+                SettingRow(symbol: "keyboard", title: "Keyboard shortcuts",
+                           detail: "Hold Control, Option and Command: S sky, G glow, [ delay words, ] hurry words.") {
+                    EmptyView()
                 }
             }
             .panel()

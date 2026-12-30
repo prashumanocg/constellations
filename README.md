@@ -2,9 +2,9 @@
 
 ![Lyrics drawn as stars joined by lines](screenshot.png)
 
-Constellations draws the lyrics of the song you're playing in Spotify, Apple Music or YouTube Music as stars on your Mac desktop, one word at a time. Each word gets its own star, lines join them up, and a comet flies to the next one. If you let it listen to the audio, words sung on a beat drop grow bigger.
+Constellations draws the lyrics of the song you're playing in Spotify, Apple Music or YouTube Music as stars on your Mac desktop, one word at a time. Each word gets its own star, lines join them up, and a comet flies to the next one. You can also turn on an edge glow, on the desktop or above all apps: still or rotating, pulsing with the beat, in one colour or many, carrying a traveller such as a sunflower, a laburnum, a racing car, a red guitar or a simple shape. If you let it listen to the audio, words sung on a beat drop grow bigger.
 
-You can pick the background, star colour and line style, and shift the timing if the words run early or late.
+You can pick the background, star colour and line style, and shift the timing if the words run early or late, for everything in Settings or for one song from the menu bar. Words can be bigger or smaller, in one of nine typefaces, and Tamil, Hindi, Japanese and other scripts can be shown in English letters.
 
 ## Download
 
@@ -45,7 +45,11 @@ The sky sits on your desktop, behind your windows, and hides when nothing is pla
 
 Some songs only have timing for whole lines. The app estimates the word timing for those and says so under the song name, so expect them to be less exact.
 
-It currently draws on the main screen only.
+It draws on the main screen. With more than one, pick another or all of them in Settings or the menu.
+
+If the lyrics are wrong, choose another version or load your own `.lrc` file under **Wrong lyrics?** in the menu. The choice is remembered for that song. Play a song three times running and the app offers to save its words to a file.
+
+Shortcuts, from any app, with Control, Option and Command held: `S` hides the sky, `G` toggles the edge glow, `[` delays the words and `]` hurries them.
 
 ## Apple Music and YouTube Music
 
@@ -55,11 +59,11 @@ They're read from macOS's Now Playing info using [mediaremote-adapter](https://g
 
 ## Uninstall
 
-Turn off "Open at login" in Settings, quit the app, and drag it from Applications to the Trash.
+Turn off "Open at login" in Settings, quit the app, and drag it from Applications to the Trash. Saved lyrics are in `~/Library/Application Support/Constellations`.
 
 ## Privacy
 
-To find lyrics, the app sends the song and artist name to [LRCLIB](https://lrclib.net). Spotify album art is downloaded from Spotify; other artwork comes from your Mac. There is no account and no tracking.
+To find lyrics, the app sends the song and artist name to [LRCLIB](https://lrclib.net). Spotify album art is downloaded from Spotify; other artwork comes from your Mac. There is no account and no tracking. Once a day it asks GitHub whether there is a newer release. Lyrics are kept in `~/Library/Application Support/Constellations` so replays are instant and work offline.
 
 ## Licence
 

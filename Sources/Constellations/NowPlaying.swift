@@ -68,6 +68,7 @@ enum Players {
             process.standardOutput = out
             process.standardError = FileHandle.nullDevice
             guard (try? process.run()) != nil else { return nil }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 10) { if process.isRunning { process.terminate() } }
             let data = out.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
             return process.terminationStatus == 0 ? data : nil

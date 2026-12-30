@@ -17,9 +17,22 @@ struct DropDetector {
     }
 }
 
+/// 0...1 on each bass hit, falling away smoothly in between.
+struct PulseDetector {
+    private var fast = 0.0, slow = 0.0, pulse = 0.0
+
+    mutating func feed(energy: Double, seconds: Double) -> Double {
+        fast += (energy - fast) * min(1, seconds / 0.03)
+        slow += (energy - slow) * min(1, seconds / 0.5)
+        let hit = energy < 1e-7 || slow <= 0 ? 0 : min(1, max(0, (sqrt(fast / slow) - 1.05) / 0.5))
+        pulse = max(hit, pulse * exp(-seconds / 0.18))
+        return pulse
+    }
+}
+
 /// Listens to what the Mac is playing through a Core Audio tap. Nothing is stored.
 final class BeatListener {
-    private let value = OSAllocatedUnfairLock(initialState: (level: 0.0, heard: false))
+    private let value = OSAllocatedUnfairLock(initialState: (level: 0.0, heard: false, pulse: 0.0))
     private var tap = AudioObjectID(kAudioObjectUnknown)
     private var device = AudioObjectID(kAudioObjectUnknown)
     private var proc: AudioDeviceIOProcID?
@@ -27,6 +40,7 @@ final class BeatListener {
 
     var level: Double { value.withLock { $0.level } }
     var hasAudio: Bool { value.withLock { $0.heard } }
+    var pulse: Double { value.withLock { $0.pulse } }
 
     /// False when macOS refuses the tap; the app then runs without beat effects.
     func start() -> Bool {
@@ -55,7 +69,7 @@ final class BeatListener {
             stop(); return false
         }
 
-        var detector = DropDetector(), low: Float = 0
+        var detector = DropDetector(), beats = PulseDetector(), low: Float = 0
         let smoothing = Float(1 - exp(-2 * Double.pi * 150 / rate))  // ~150 Hz low-pass: kick and bass
         let value = value
         let status = AudioDeviceCreateIOProcIDWithBlock(&proc, device, queue) { _, input, _, _, _ in
@@ -73,7 +87,8 @@ final class BeatListener {
             if frames == 0 { return }
             let energy = Double(sum) / Double(frames)
             let level = detector.feed(energy: energy, seconds: Double(frames) / rate)
-            value.withLock { $0 = (level, $0.heard || energy > 1e-7) }
+            let pulse = beats.feed(energy: energy, seconds: Double(frames) / rate)
+            value.withLock { $0 = (level, $0.heard || energy > 1e-7, pulse) }
         }
         guard status == noErr, AudioDeviceStart(device, proc) == noErr else { stop(); return false }
         return true
@@ -86,7 +101,7 @@ final class BeatListener {
         proc = nil
         device = AudioObjectID(kAudioObjectUnknown)
         tap = AudioObjectID(kAudioObjectUnknown)
-        value.withLock { $0 = (0, false) }
+        value.withLock { $0 = (0, false, 0) }
     }
 
     static func selftest() {
@@ -96,5 +111,13 @@ final class BeatListener {
         for _ in 0..<30 { hit = d.feed(energy: 0.08, seconds: 0.01) }
         precondition(hit == 1)
         precondition(d.feed(energy: 0, seconds: 0.01) == 0)
+
+        var p = PulseDetector(), pulse = 0.0
+        for _ in 0..<1000 { pulse = p.feed(energy: 0.01, seconds: 0.01) }
+        precondition(pulse < 0.01)
+        for _ in 0..<5 { pulse = p.feed(energy: 0.08, seconds: 0.01) }  // a kick
+        precondition(pulse == 1)
+        for _ in 0..<40 { pulse = p.feed(energy: 0.01, seconds: 0.01) }
+        precondition(pulse < 0.2)
     }
 }
